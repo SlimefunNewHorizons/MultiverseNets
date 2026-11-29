@@ -128,9 +128,27 @@ public class MultiverseNets extends JavaPlugin {
             MvnetsCommand executor = new MvnetsCommand(this);
             command.setExecutor(executor);
             command.setTabCompleter(executor);
+            claimLabel(command);
         }
 
         getLogger().info("MultiverseNets v" + getPluginMeta().getVersion() + " enabled. Author: Chagui68");
+    }
+
+    /**
+     * EN: DrakesMultiverse (Drakes-Suites 26.x) declares /mvnets as well and, in older builds, leaves
+     * it without an executor when this plugin is installed (it only prints its usage). The plugin
+     * that enables first keeps the label, so it is pointed back at this command.
+     *
+     * ES: DrakesMultiverse (Drakes-Suites 26.x) tambien declara /mvnets y, en versiones viejas, lo deja
+     * sin ejecutor con este plugin instalado (solo imprime su uso). El que se habilita primero se
+     * queda la etiqueta, asi que se devuelve a este comando.
+     */
+    private void claimLabel(PluginCommand command) {
+        try {
+            getServer().getCommandMap().getKnownCommands().put("mvnets", command);
+        } catch (RuntimeException error) {
+            getLogger().warning("Could not claim /" + command.getName() + " from another plugin: " + error);
+        }
     }
 
     @Override

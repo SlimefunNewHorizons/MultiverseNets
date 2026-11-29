@@ -12,7 +12,7 @@ softdepend: [Slimefun, ProtectionStones, WorldGuard, WorldEdit, Lands, Towny, Gr
 commands:
   mvnets:
     description: Main MultiverseNets command.
-    usage: /mvnets [help|guide|give|doctor|stats|inspect|repair|recipes|save|reload]
+    usage: /mvnets [help|info|guide|give|devices|doctor|stats|inspect|repair|recipes|save|reload]
     permission: multiversenets.use
 
 permissions:

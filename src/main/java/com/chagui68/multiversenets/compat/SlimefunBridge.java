@@ -1,6 +1,7 @@
 package com.chagui68.multiversenets.compat;
 
 import com.chagui68.multiversenets.item.DeviceType;
+import com.chagui68.multiversenets.item.GuideContent;
 import com.chagui68.multiversenets.item.Items;
 import com.chagui68.multiversenets.persist.NodeBlob;
 import com.chagui68.multiversenets.util.StackUtils;
@@ -1218,7 +1219,30 @@ public final class SlimefunBridge {
                                 .decoration(TextDecoration.ITALIC, false)));
                 groupIcon.setItemMeta(groupMeta);
             }
-            Object itemGroup = ctorGroup.newInstance(groupKey, groupIcon, 3);
+            // Sub-secciones: un NestedItemGroup con un SubItemGroup por categoria de la guia. Un core
+            // sin grupos anidados se queda con el grupo plano de siempre.
+            Object itemGroup = null;
+            Map<GuideContent.Category, Object> sections = new EnumMap<>(GuideContent.Category.class);
+            try {
+                String groups = cItemGroup.getPackageName() + ".groups.";
+                Class<?> cNested = Class.forName(groups + "NestedItemGroup");
+                Constructor<?> ctorSub = Class.forName(groups + "SubItemGroup")
+                        .getConstructor(NamespacedKey.class, cNested, ItemStack.class);
+                Object nested = cNested.getConstructor(NamespacedKey.class, ItemStack.class, int.class)
+                        .newInstance(groupKey, groupIcon, 3);
+                for (GuideContent.Category category : GuideContent.Category.values()) {
+                    NamespacedKey key = new NamespacedKey("multiversenets",
+                            "multiverse_networks_" + category.name().toLowerCase(Locale.ROOT));
+                    sections.put(category, ctorSub.newInstance(key, nested, sectionIcon(category)));
+                }
+                itemGroup = nested;
+            } catch (Throwable t) {
+                sections.clear();
+                log.fine("[Compat] Slimefun without nested item groups, using one flat group: " + t);
+            }
+            if (itemGroup == null) {
+                itemGroup = ctorGroup.newInstance(groupKey, groupIcon, 3);
+            }
 
             Constructor<?> ctorStack = cSfStack.getConstructor(String.class, ItemStack.class);
             Constructor<?> ctorItem4 = cSfItem.getConstructor(cItemGroup, cSfStack, cRecipeType, ItemStack[].class);
@@ -1245,9 +1269,12 @@ public final class SlimefunBridge {
             }
 
             if (mRegisterGroup != null) {
-                try {
-                    mRegisterGroup.invoke(itemGroup, sf);
-                } catch (Throwable ignored) {
+                // Registrar un SubItemGroup registra tambien su NestedItemGroup padre.
+                for (Object group : sections.isEmpty() ? List.of(itemGroup) : sections.values()) {
+                    try {
+                        mRegisterGroup.invoke(group, sf);
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
 
@@ -1294,12 +1321,14 @@ public final class SlimefunBridge {
                     if (rType == null) {
                         rType = craftingTableRecipeType;
                     }
+                    GuideContent.Entry entry = GuideContent.of(dev);
+                    Object group = entry == null ? itemGroup : sections.getOrDefault(entry.category(), itemGroup);
                     Object sfItem;
                     if (shaped != null && ctorItem5 != null) {
                         ItemStack output = shaped.getResult().clone();
-                        sfItem = ctorItem5.newInstance(itemGroup, sfStack, rType, matrix, output);
+                        sfItem = ctorItem5.newInstance(group, sfStack, rType, matrix, output);
                     } else {
-                        sfItem = ctorItem4.newInstance(itemGroup, sfStack, rType, matrix);
+                        sfItem = ctorItem4.newInstance(group, sfStack, rType, matrix);
                     }
                     mRegisterItem.invoke(sfItem, sf);
                     count++;
@@ -1312,10 +1341,26 @@ public final class SlimefunBridge {
             }
             guideRegistered = true;
             log.info("[Compat] MultiverseNets integrado en la Guia de Slimefun: " + count
-                    + " dispositivos registrados (" + withRecipe + " con receta) en /sf guide.");
+                    + " dispositivos registrados (" + withRecipe + " con receta) en " + Math.max(1, sections.size())
+                    + " secciones de /sf guide.");
         } catch (Throwable t) {
             log.warning("[Compat] No se pudo registrar MultiverseNets en la Guia de Slimefun: " + t.getMessage());
         }
+    }
+
+    /** Icon of one guide sub-section: English name, Spanish name and blurb below. */
+    private static ItemStack sectionIcon(GuideContent.Category category) {
+        ItemStack icon = new ItemStack(category.icon());
+        ItemMeta meta = icon.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text(category.name(false), NamedTextColor.AQUA)
+                    .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text(category.name(true), NamedTextColor.DARK_AQUA).decoration(TextDecoration.ITALIC, false),
+                    Component.text(category.blurb(false), NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
+            icon.setItemMeta(meta);
+        }
+        return icon;
     }
 
     private static Map<DeviceType, NamespacedKey> mapPrimaryRecipes() {

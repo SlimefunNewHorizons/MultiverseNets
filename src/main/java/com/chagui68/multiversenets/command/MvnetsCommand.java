@@ -28,7 +28,8 @@ import java.util.Locale;
 public class MvnetsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS =
-            List.of("help", "guide", "reload", "give", "doctor", "stats", "inspect", "repair", "recipes", "save");
+            List.of("help", "info", "guide", "reload", "give", "devices", "doctor", "stats", "inspect", "repair",
+                    "recipes", "save");
 
     private final MultiverseNets plugin;
 
@@ -47,6 +48,11 @@ public class MvnetsCommand implements CommandExecutor, TabCompleter {
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "help" -> sendHelp(sender);
+            // info y devices: los subcomandos de DrakesMultiverse, que los jugadores de 26.x ya usan.
+            case "info" -> sender.sendMessage(Text.msg("MultiverseNets v" + plugin.getPluginMeta().getVersion()
+                    + " by Chagui68. Standalone digital logistics networks.", NamedTextColor.AQUA));
+            case "devices" -> sender.sendMessage(Text.msg(String.join(", ",
+                    java.util.Arrays.stream(DeviceType.values()).map(DeviceType::id).toList()), NamedTextColor.AQUA));
             case "guide" -> guide(sender, args);
             case "reload" -> reload(sender);
             case "give" -> give(sender, args);
@@ -75,6 +81,8 @@ public class MvnetsCommand implements CommandExecutor, TabCompleter {
                 .append(Component.text(" - Open the guide: every device, its recipe and how it works.", NamedTextColor.GRAY)));
         sender.sendMessage(Component.text("/mvnets give <id> [n]", NamedTextColor.YELLOW)
                 .append(Component.text(" - Get a device (Tab completes the ids).", NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text("/mvnets devices", NamedTextColor.YELLOW)
+                .append(Component.text(" - List every device id.", NamedTextColor.GRAY)));
         sender.sendMessage(Component.text("/mvnets doctor", NamedTextColor.YELLOW)
                 .append(Component.text(" - Network diagnostics.", NamedTextColor.GRAY)));
         sender.sendMessage(Component.text("/mvnets stats", NamedTextColor.YELLOW)

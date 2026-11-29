@@ -454,6 +454,8 @@ receta mientras la sección `slimefun-machines` de `config.yml` las tenga activa
 | Comando | Descripción | Permiso |
 |---|---|---|
 | `/mvnets help` | Lista de comandos | `multiversenets.use` |
+| `/mvnets info` | Versión del plugin | `multiversenets.use` |
+| `/mvnets devices` | Lista todos los ids de dispositivo | `multiversenets.use` |
 | `/mvnets guide [en\|es]` | Abre el menú de la guía: cada dispositivo con su receta, qué hace y cómo se usa, más cómo funcionan las redes. Botón para cambiar entre inglés y español | `multiversenets.use` |
 | `/mvnets give <id> [n]` | Da un dispositivo | `multiversenets.admin` |
 | `/mvnets doctor` | Reescanea y diagnostica todas las redes (y dice si la integración con Slimefun está activa) | `multiversenets.admin` |

@@ -453,6 +453,8 @@ vanilla recipe (a Wireless Terminal is no longer spent as a Nether Star).
 | Command | Description | Permission |
 |---|---|---|
 | `/mvnets help` | Command list | `multiversenets.use` |
+| `/mvnets info` | Plugin version | `multiversenets.use` |
+| `/mvnets devices` | List every device id | `multiversenets.use` |
 | `/mvnets guide [en\|es]` | Opens the guide menu: every device with its recipe, what it does and how to use it, plus how networks work. English/Spanish toggle inside | `multiversenets.use` |
 | `/mvnets give <id> [n]` | Give a device | `multiversenets.admin` |
 | `/mvnets doctor` | Rescan and diagnose all networks (also says whether the Slimefun integration is active) | `multiversenets.admin` |
