@@ -927,7 +927,7 @@ public class NetworkStorage {
                 got += take;
                 if (state.blob.cellAmount <= 0) {
                     state.blob.cellAmount = 0;
-                    if (!state.barrel) {
+                    if (!state.barrel && !state.blob.cellLocked) {
                         clearSample(state);
                     }
                 }

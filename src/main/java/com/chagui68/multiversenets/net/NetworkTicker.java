@@ -619,8 +619,8 @@ public class NetworkTicker {
         blob.cellAmount -= moved;
         if (blob.cellAmount <= 0) {
             blob.cellAmount = 0;
-            // Igual que NetworkStorage.withdraw: la celda vacia se libera, el barril conserva su item.
-            if (!type.isBarrel()) {
+            // Barrels and explicitly registered cells retain their configured item when emptied.
+            if (!type.isBarrel() && !blob.cellLocked) {
                 blob.cellSample = null;
             }
         }

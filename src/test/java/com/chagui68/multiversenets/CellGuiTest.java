@@ -6,6 +6,7 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 import com.chagui68.multiversenets.gui.CellMenu;
 import com.chagui68.multiversenets.item.DeviceType;
+import com.chagui68.multiversenets.net.Network;
 import com.chagui68.multiversenets.persist.NodeBlob;
 import com.chagui68.multiversenets.persist.NodeStore;
 import org.bukkit.Material;
@@ -253,6 +254,118 @@ class CellGuiTest {
 
         NodeBlob after = NodeStore.get(cell);
         assertEquals(64, after.cellAmount, "Cell item amount must remain exactly 64 without duplication");
+    }
+
+    @Test
+    void setItemDisplaysRegisteredItemWhenEmpty() {
+        Block cell = placeCell(0, 64, 0, DeviceType.MVN_CELL_T1);
+        CellMenu menu = new CellMenu(plugin, player, cell, DeviceType.MVN_CELL_T1);
+        menu.openMenu();
+        player.getOpenInventory().setCursor(new ItemStack(Material.DIAMOND, 1));
+
+        InventoryClickEvent click = new InventoryClickEvent(player.getOpenInventory(),
+                InventoryType.SlotType.CONTAINER, CellMenu.SET_SLOT, ClickType.LEFT, InventoryAction.PICKUP_ALL);
+        server.getPluginManager().callEvent(click);
+
+        NodeBlob blob = NodeStore.get(cell);
+        assertTrue(blob.cellLocked, "Set Item must lock the cell to the registered item");
+        ItemStack display = player.getOpenInventory().getTopInventory().getItem(CellMenu.ITEM_SLOT);
+        assertNotNull(display);
+        assertEquals(Material.DIAMOND, display.getType(),
+                "empty registered cell must display the registered item instead of red glass");
+    }
+
+    @Test
+    void registeredCellKeepsItemAfterNetworkEmptiesIt() {
+        Block ctrl = world.getBlockAt(0, 64, 0);
+        ctrl.setType(DeviceType.MVN_CONTROLLER.material());
+        NodeStore.put(ctrl, NodeBlob.create(DeviceType.MVN_CONTROLLER.name()));
+        plugin.networks().registerController(ctrl);
+
+        Block cell = placeCell(1, 64, 0, DeviceType.MVN_CELL_T1);
+        CellMenu menu = new CellMenu(plugin, player, cell, DeviceType.MVN_CELL_T1);
+        menu.openMenu();
+        player.getOpenInventory().setCursor(new ItemStack(Material.DIAMOND, 1));
+        server.getPluginManager().callEvent(new InventoryClickEvent(player.getOpenInventory(),
+                InventoryType.SlotType.CONTAINER, CellMenu.SET_SLOT, ClickType.LEFT, InventoryAction.PICKUP_ALL));
+
+        Network net = plugin.networks().networkAt(ctrl);
+        net.scan();
+
+        assertEquals(0, net.storage().deposit(new ItemStack(Material.DIAMOND, 32)));
+        assertEquals(32, NodeStore.get(cell).cellAmount);
+
+        ItemStack withdrawn = net.storage().withdraw(it -> it.getType() == Material.DIAMOND, 32);
+        assertNotNull(withdrawn);
+        assertEquals(32, withdrawn.getAmount());
+
+        NodeBlob emptied = NodeStore.get(cell);
+        assertEquals(0, emptied.cellAmount);
+        assertTrue(emptied.cellLocked, "explicitly registered cell must remain locked after emptying");
+        assertNotNull(emptied.cellSample, "explicitly registered cell must retain its item sample when emptied");
+        assertEquals(Material.DIAMOND, emptied.cellSample.getType());
+
+        // Different items must not hijack the locked cell
+        assertEquals(16, net.storage().deposit(new ItemStack(Material.COBBLESTONE, 16)),
+                "unrelated items must not overwrite a locked empty cell");
+        // Matching items go right back into it
+        assertEquals(0, net.storage().deposit(new ItemStack(Material.DIAMOND, 10)));
+        assertEquals(10, NodeStore.get(cell).cellAmount);
+    }
+
+    @Test
+    void registeredCellKeepsItemAfterGuiExtractAndClearsOnRightClick() {
+        Block cell = placeCell(0, 64, 0, DeviceType.MVN_CELL_T1);
+        CellMenu menu = new CellMenu(plugin, player, cell, DeviceType.MVN_CELL_T1);
+        menu.openMenu();
+        player.getOpenInventory().setCursor(new ItemStack(Material.EMERALD, 1));
+        server.getPluginManager().callEvent(new InventoryClickEvent(player.getOpenInventory(),
+                InventoryType.SlotType.CONTAINER, CellMenu.SET_SLOT, ClickType.LEFT, InventoryAction.PICKUP_ALL));
+
+        NodeBlob blob = NodeStore.get(cell);
+        blob.cellAmount = 16;
+        NodeStore.put(cell, blob);
+
+        // Extract all via Shift-Click on ITEM_SLOT
+        player.getOpenInventory().setCursor(null);
+        server.getPluginManager().callEvent(new InventoryClickEvent(player.getOpenInventory(),
+                InventoryType.SlotType.CONTAINER, CellMenu.ITEM_SLOT, ClickType.SHIFT_LEFT, InventoryAction.MOVE_TO_OTHER_INVENTORY));
+
+        NodeBlob afterExtract = NodeStore.get(cell);
+        assertEquals(0, afterExtract.cellAmount);
+        assertTrue(afterExtract.cellLocked);
+        assertNotNull(afterExtract.cellSample, "GUI extraction must preserve registered item on locked cell");
+        assertEquals(Material.EMERALD, afterExtract.cellSample.getType());
+
+        // Right-click SET_SLOT with empty cursor clears the registered item
+        server.getPluginManager().callEvent(new InventoryClickEvent(player.getOpenInventory(),
+                InventoryType.SlotType.CONTAINER, CellMenu.SET_SLOT, ClickType.RIGHT, InventoryAction.PICKUP_HALF));
+
+        NodeBlob afterClear = NodeStore.get(cell);
+        assertNull(afterClear.cellSample, "right-clicking Set Item on an empty cell must clear the item");
+        assertFalse(afterClear.cellLocked, "clearing the registered item must unlock the cell");
+    }
+
+    @Test
+    void unregisteredCellFreesItselfWhenNetworkEmptiesIt() {
+        Block ctrl = world.getBlockAt(0, 64, 0);
+        ctrl.setType(DeviceType.MVN_CONTROLLER.material());
+        NodeStore.put(ctrl, NodeBlob.create(DeviceType.MVN_CONTROLLER.name()));
+        plugin.networks().registerController(ctrl);
+
+        Block cell = placeCell(1, 64, 0, DeviceType.MVN_CELL_T1);
+        Network net = plugin.networks().networkAt(ctrl);
+        net.scan();
+
+        assertEquals(0, net.storage().deposit(new ItemStack(Material.IRON_INGOT, 16)));
+        ItemStack withdrawn = net.storage().withdraw(it -> it.getType() == Material.IRON_INGOT, 16);
+        assertNotNull(withdrawn);
+        assertEquals(16, withdrawn.getAmount());
+
+        NodeBlob emptied = NodeStore.get(cell);
+        assertEquals(0, emptied.cellAmount);
+        assertFalse(emptied.cellLocked);
+        assertNull(emptied.cellSample, "auto-assigned unlocked cell must free itself when emptied");
     }
 }
 
