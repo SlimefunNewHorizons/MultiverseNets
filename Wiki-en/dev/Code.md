@@ -236,7 +236,7 @@ that contains it), **Quantum Cells**, **Infinity Barrels**,
   (`greedyReserve`). `releasedByPushers(item)` is true when a Pusher whitelists the item: deposits then
   skip Greedy Cells, Greedy suction ignores it and `NetworkTicker.releaseToPushers` moves the Greedy
   Cell's whole stock of it (reserve included) to the other storages. An Infinity Barrel keeps its `cellSample` when it
-  reaches 0; a cell forgets it.
+  reaches 0; a cell forgets it unless `cellLocked` is set (*Keep item when empty*).
 - `breakdown(item)` — one pass returning where an item is kept (memory, cells, barrels, Greedy,
   Slimefun barrels, linked containers); the Terminal lists it under the total.
 - **Linked containers** (`VanillaStorage`): `Network.scan` records, after the BFS, the chests,
@@ -425,7 +425,7 @@ Abstract `InventoryHolder`. `open(size, title)` creates the inventory, calls `dr
 | `ChickenSorterMenu` | 54 | Control bar: running `1`, push/pull `3`, summary book `4`, side `5`, help `7`. Products `9–26` (each shows its own item). Divider `27–35`. Gene rules: min/max tier `37`/`38`, strength `40`, pure `41`, DNA `43`, age `44` — value in the name and the stack size, glint while active, left +1, right −1, shift resets, the tier range is kept valid. Actions: clear products `46`, reset rules `49`, close `52`. |
 | `MonitorMenu` | 27 | Live diagnostics (refresh task while open). |
 | `FilterMenu` | 27 | Grabbers, pushers, vacuum, purger, greedy cell, receiver and transmitter: up to 17 templates, mode `17`, clear `25`, help `26`. Slot `24`: face selector for Advanced devices, "open adjacent block" for simple ones, "open terminal" for Transmitter/Receiver. |
-| `CellMenu` / `BarrelMenu` | 18 | Template `4`, deposit all `11`, set item `13`, extract all `15`. The barrel's *Set Item* right-click clears the registration when empty. |
+| `CellMenu` / `BarrelMenu` | 18 | Template `4`, deposit all `11`, set item `13`, keep item when empty `14` (cells only), extract all `15`. The barrel's *Set Item* right-click clears the registration when empty. |
 | `GreedyMenu` | 54 | 36 storage slots with pages, filter `45`, deposit `46`, monitor `49`, direction `50`, info `53`. |
 | `CrafterMenu` | 27 | Auto/Request/Slimefun crafters: up to 18 Blueprints, status `24`, clear all `25` (returns them), help `26`. Installing consumes the Blueprint; uninstalling or replacing returns it. |
 | `EncoderMenu` / `SfEncoderMenu` | 45 | Template grid, blueprint slot `19`, encode `16`, preview `25`, output `34`. Both encoders store Blueprints left in `19`/`34` in the block; while a menu is open they live only in that menu. |

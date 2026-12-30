@@ -28,7 +28,7 @@ public class NodeBlob implements Serializable {
     public ItemStack cellSample;
     /** EN: Total quantity stored in cell / ES: Cantidad total almacenada en la celda. */
     public long cellAmount;
-    /** EN: True when the player explicitly registered the cell item via Set Item, keeping it when emptied. */
+    /** EN: The cell keeps its item when emptied: set by Set Item or by the Keep item when empty button. */
     public boolean cellLocked;
     /** EN: Material names/IDs for filtering / ES: Nombres/IDs de materiales para filtro. */
     public List<String> filterMaterials = new ArrayList<>();

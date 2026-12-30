@@ -285,6 +285,7 @@ public class BlockListener implements Listener {
             }
         }
         return blob.cellAmount <= 0
+                && !blob.cellLocked
                 && blob.totalGreedyAmount() <= 0
                 && blob.virtualCacheTier <= 0
                 && blob.totalVirtualAmount() <= 0
@@ -341,6 +342,7 @@ public class BlockListener implements Listener {
         }
         actual.cellSample = loaded.cellSample;
         actual.cellAmount = loaded.cellAmount;
+        actual.cellLocked = loaded.cellLocked;
         actual.greedySamples = loaded.greedySamples;
         actual.greedyAmounts = loaded.greedyAmounts;
         actual.filterMaterials = loaded.filterMaterials;

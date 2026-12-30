@@ -442,7 +442,8 @@ D D D
 
 - **Result**: 1× cell of the next tier (terracotta: plain, orange, yellow, lime, cyan, purple)
 - **Function**: Stores **one item type** each. An empty cell adopts the first item type that has
-  nowhere else to go. Right-click to see or manage its contents; breaking it keeps the cargo inside
+  nowhere else to go, unless *Keep item when empty* reserves it for its item. Right-click to see or
+  manage its contents; breaking it keeps the cargo inside
   the item. A cell **with cargo** is upgraded keeping that cargo (in the crafting table or the Quantum
   Workbench). Capacities (`cells.capacities`):
 

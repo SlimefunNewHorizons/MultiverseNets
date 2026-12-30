@@ -313,9 +313,11 @@ public final class GuideContent {
                 + "has nowhere else to go. Breaking it keeps the cargo inside the item.";
         String cellWhatEs = "Guarda UN tipo de ítem en grandes cantidades. Una celda vacía adopta el primer tipo que "
                 + "no tenga otro sitio. Al romperla la carga queda dentro del ítem.";
-        String cellUseEn = "Connect it to the network. Right-click to see or manage its contents. Upgrade it one tier "
+        String cellUseEn = "Connect it to the network. Right-click to see or manage its contents. "
+                + "Keep item when empty leaves it reserved for its item. Upgrade it one tier "
                 + "(cell + 8 diamonds) in a crafting table or in the Quantum Workbench: the cargo is kept.";
-        String cellUseEs = "Conéctala a la red. Clic derecho para ver o gestionar su contenido. Súbela un nivel "
+        String cellUseEs = "Conéctala a la red. Clic derecho para ver o gestionar su contenido. "
+                + "Keep item when empty la deja reservada para su ítem. Súbela un nivel "
                 + "(celda + 8 diamantes) en la mesa de crafteo o en la Quantum Workbench: la carga se conserva.";
         DeviceType[] cells = {DeviceType.MVN_CELL_T1, DeviceType.MVN_CELL_T2, DeviceType.MVN_CELL_T3,
                 DeviceType.MVN_CELL_T4, DeviceType.MVN_CELL_T5, DeviceType.MVN_CELL_T6};

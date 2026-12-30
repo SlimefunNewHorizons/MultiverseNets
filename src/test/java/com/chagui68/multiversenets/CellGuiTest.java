@@ -273,6 +273,8 @@ class CellGuiTest {
         assertNotNull(display);
         assertEquals(Material.DIAMOND, display.getType(),
                 "empty registered cell must display the registered item instead of red glass");
+        assertEquals(Material.LIME_DYE, player.getOpenInventory().getTopInventory().getItem(CellMenu.KEEP_SLOT).getType(),
+                "Set Item turns the Keep item when empty button on");
     }
 
     @Test
@@ -367,5 +369,95 @@ class CellGuiTest {
         assertFalse(emptied.cellLocked);
         assertNull(emptied.cellSample, "auto-assigned unlocked cell must free itself when emptied");
     }
-}
 
+    private void clickCell(Block cell, int slot, ClickType type) {
+        new CellMenu(plugin, player, cell, DeviceType.MVN_CELL_T1).openMenu();
+        server.getPluginManager().callEvent(new InventoryClickEvent(player.getOpenInventory(),
+                InventoryType.SlotType.CONTAINER, slot, type, InventoryAction.PICKUP_ALL));
+    }
+
+    private Block cellWithDiamonds(int x, long amount) {
+        Block cell = placeCell(x, 64, 0, DeviceType.MVN_CELL_T1);
+        NodeBlob blob = NodeStore.get(cell);
+        blob.cellSample = new ItemStack(Material.DIAMOND);
+        blob.cellAmount = amount;
+        NodeStore.put(cell, blob);
+        return cell;
+    }
+
+    /**
+     * [EN] With "Keep item when empty" on, taking everything out of the menu leaves the item registered.
+     * [ES] Con "Keep item when empty" activo, sacar todo desde el menú deja el ítem registrado.
+     */
+    @Test
+    void keepButtonLeavesTheItemRegisteredWhenEmptiedByHand() {
+        Block cell = cellWithDiamonds(0, 10);
+        clickCell(cell, CellMenu.KEEP_SLOT, ClickType.LEFT);
+        clickCell(cell, CellMenu.EXTRACT_ALL_SLOT, ClickType.LEFT);
+
+        NodeBlob after = NodeStore.get(cell);
+        assertEquals(0, after.cellAmount);
+        assertNotNull(after.cellSample, "the emptied cell stays registered");
+        assertEquals(Material.DIAMOND, player.getOpenInventory().getTopInventory().getItem(CellMenu.ITEM_SLOT).getType(),
+                "the menu shows the registered item");
+    }
+
+    /**
+     * [EN] The same for the picked-up stack: the last item taken with the cursor.
+     * [ES] Lo mismo con el cursor: el último ítem sacado con un clic.
+     */
+    @Test
+    void keepAlsoHoldsWhenTheLastItemGoesToTheCursor() {
+        Block cell = cellWithDiamonds(0, 1);
+        clickCell(cell, CellMenu.KEEP_SLOT, ClickType.LEFT);
+        clickCell(cell, CellMenu.ITEM_SLOT, ClickType.LEFT);
+
+        assertEquals(0, NodeStore.get(cell).cellAmount);
+        assertNotNull(NodeStore.get(cell).cellSample);
+    }
+
+    /**
+     * [EN] A kept cell emptied by the network refuses other items and takes its own back; turning the
+     * switch off frees it.
+     * [ES] Una celda fija vaciada por la red rechaza otros ítems y vuelve a aceptar el suyo; apagar el
+     * interruptor la libera.
+     */
+    @Test
+    void keptCellEmptiedByTheNetworkOnlyTakesItsOwnItem() {
+        Block controller = placeCell(0, 64, 0, DeviceType.MVN_CONTROLLER);
+        plugin.networks().registerController(controller);
+        Block cell = cellWithDiamonds(1, 10);
+        clickCell(cell, CellMenu.KEEP_SLOT, ClickType.LEFT);
+        var net = plugin.networks().networkByController(controller.getLocation());
+        net.scan();
+
+        assertEquals(10, net.storage().withdraw(i -> i.getType() == Material.DIAMOND, 10).getAmount());
+        assertEquals(5, net.storage().deposit(new ItemStack(Material.DIRT, 5)), "dirt has nowhere to go");
+        assertEquals(0, net.storage().deposit(new ItemStack(Material.DIAMOND, 3)));
+        assertEquals(3, net.storage().withdraw(i -> i.getType() == Material.DIAMOND, 3).getAmount());
+
+        clickCell(cell, CellMenu.KEEP_SLOT, ClickType.LEFT);
+        assertNull(NodeStore.get(cell).cellSample, "switching it off frees an empty cell");
+    }
+
+    /**
+     * [EN] A kept cell that is empty carries its item and its switch through break and place.
+     * [ES] Una celda fija y vacía conserva su ítem y su interruptor al romperla y colocarla.
+     */
+    @Test
+    void keptEmptyCellSurvivesBreakAndPlace() {
+        Block cell = cellWithDiamonds(0, 0);
+        clickCell(cell, CellMenu.KEEP_SLOT, ClickType.LEFT);
+        server.getPluginManager().callEvent(new org.bukkit.event.block.BlockBreakEvent(cell, player));
+        ItemStack drop = world.getEntitiesByClass(org.bukkit.entity.Item.class).iterator().next().getItemStack();
+
+        Block placed = world.getBlockAt(5, 64, 0);
+        player.getInventory().setItemInMainHand(drop);
+        server.getPluginManager().callEvent(new org.bukkit.event.block.BlockPlaceEvent(placed, placed.getState(),
+                placed.getRelative(BlockFace.DOWN), drop, player, true, EquipmentSlot.HAND));
+
+        NodeBlob after = NodeStore.get(placed);
+        assertNotNull(after.cellSample);
+        assertTrue(after.cellLocked);
+    }
+}

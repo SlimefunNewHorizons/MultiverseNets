@@ -448,7 +448,8 @@ D D D
 
 - **Resultado**: 1× celda del siguiente nivel (terracota: normal, naranja, amarilla, lima, cian, morada)
 - **Función**: Guarda **un tipo de ítem** cada una. Una celda vacía adopta el primer tipo que no tenga
-  otro sitio. Clic derecho para ver o gestionar su contenido; al romperla la carga queda dentro del
+  otro sitio, salvo que *Keep item when empty* la reserve para su ítem. Clic derecho para ver o
+  gestionar su contenido; al romperla la carga queda dentro del
   ítem. Una celda **con carga** se mejora conservándola (en la mesa de crafteo o en la Quantum
   Workbench). Capacidades (`cells.capacities`):
 

@@ -32,11 +32,12 @@ public class CellMenu extends MenuHolder {
     public static final int ITEM_SLOT = 4;
     public static final int DEPOSIT_ALL_SLOT = 11;
     public static final int SET_SLOT = 13;
+    public static final int KEEP_SLOT = 14;
     public static final int EXTRACT_ALL_SLOT = 15;
 
     private static final int[] BACKGROUND_SLOTS = {
             0, 1, 2, 3, 5, 6, 7, 8,
-            9, 10, 12, 14, 16, 17
+            9, 10, 12, 16, 17
     };
 
     private final Block block;
@@ -107,11 +108,29 @@ public class CellMenu extends MenuHolder {
         inv.setItem(SET_SLOT, setItem);
     }
 
+    private void drawKeepItem() {
+        NodeBlob blob = NodeStore.get(block);
+        boolean keep = blob != null && blob.cellLocked;
+        ItemStack button = new ItemStack(keep ? Material.LIME_DYE : Material.GRAY_DYE);
+        var meta = button.getItemMeta();
+        meta.displayName(Component.text("Keep item when empty: " + (keep ? "ON" : "OFF"),
+                keep ? NamedTextColor.GREEN : NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        meta.lore(List.of(
+                passiveText("ON: the cell stays reserved for its item"),
+                passiveText("even after its last unit is taken."),
+                passiveText("OFF: an empty cell takes any item."),
+                Component.empty(),
+                Component.text("Click to toggle", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false)));
+        button.setItemMeta(meta);
+        inv.setItem(KEEP_SLOT, button);
+    }
+
     private Component passiveText(String text) {
         return Component.text(text, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false);
     }
 
     private void updateDisplay() {
+        drawKeepItem();
         NodeBlob blob = NodeStore.get(block);
         long cap = Items.capacityOf(type);
         ItemStack icon;
@@ -219,6 +238,18 @@ public class CellMenu extends MenuHolder {
             NodeStore.put(block, blob);
             updateDisplay();
             player.sendMessage(Text.msg("Stored item set to: " + blob.cellSample.getType().name(), NamedTextColor.GREEN));
+            return;
+        }
+
+        if (raw == KEEP_SLOT) {
+            blob.cellLocked = !blob.cellLocked;
+            if (!blob.cellLocked && blob.cellAmount <= 0) {
+                blob.cellSample = null;
+            }
+            NodeStore.put(block, blob);
+            updateDisplay();
+            player.sendMessage(Text.msg("Keep item when empty: " + (blob.cellLocked ? "ENABLED" : "DISABLED"),
+                    NamedTextColor.GREEN));
             return;
         }
 

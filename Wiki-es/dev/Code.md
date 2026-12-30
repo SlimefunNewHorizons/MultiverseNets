@@ -240,7 +240,7 @@ bay que lo contiene), las **Celdas Cuánticas**, los **Infinity Barrels**, las *
   un ítem definido en su filtro (`greedyReserve`). `releasedByPushers(item)` es true si un Pusher tiene
   el ítem en su whitelist: los depósitos se saltan las Greedy Cells, la succión lo ignora y
   `NetworkTicker.releaseToPushers` pasa todo el stock de la Greedy Cell (reserva incluida) al resto. Un Infinity Barrel
-  conserva su `cellSample` al llegar a 0; una celda lo olvida.
+  conserva su `cellSample` al llegar a 0; una celda lo olvida salvo con `cellLocked` (*Keep item when empty*).
 - `breakdown(item)` — una pasada que devuelve dónde está un ítem (memoria, celdas, barriles, Greedy,
   barriles de Slimefun, contenedores enlazados); el Terminal lo lista bajo el total.
 - **Contenedores enlazados** (`VanillaStorage`): `Network.scan` apunta, tras el BFS, los cofres,
@@ -432,7 +432,7 @@ transmisor), `isImporter()`/`isExporter()`, `isDirectional()`, `isRouter()`, `is
 | `ChickenSorterMenu` | 54 | Barra de control: activo `1`, push/pull `3`, libro de resumen `4`, lado `5`, ayuda `7`. Productos `9–26` (cada uno con su propio ítem). Separador `27–35`. Reglas de genes: nivel mín/máx `37`/`38`, fuerza `40`, puros `41`, ADN `43`, edad `44` — valor en el nombre y en el tamaño del stack, brillo mientras está activa, izquierdo +1, derecho −1, shift reinicia, el rango de niveles se mantiene válido. Acciones: vaciar productos `46`, reiniciar reglas `49`, cerrar `52`. |
 | `MonitorMenu` | 27 | Diagnóstico en vivo (tarea de refresco mientras está abierto). |
 | `FilterMenu` | 27 | Grabbers, pushers, vacuum, purger, greedy cell, receptor y transmisor: hasta 17 plantillas, modo `17`, limpiar `25`, ayuda `26`. Ranura `24`: selector de cara en los avanzados, "abrir bloque adyacente" en los simples, "abrir terminal" en Transmisor/Receptor. |
-| `CellMenu` / `BarrelMenu` | 18 | Plantilla `4`, depositar todo `11`, fijar ítem `13`, extraer todo `15`. En el barril, clic derecho en *Set Item* borra el registro si está vacío. |
+| `CellMenu` / `BarrelMenu` | 18 | Plantilla `4`, depositar todo `11`, fijar ítem `13`, conservar ítem al vaciarse `14` (solo celdas), extraer todo `15`. En el barril, clic derecho en *Set Item* borra el registro si está vacío. |
 | `GreedyMenu` | 54 | 36 ranuras de almacenamiento con páginas, filtro `45`, depósito `46`, monitor `49`, dirección `50`, info `53`. |
 | `CrafterMenu` | 27 | Auto/Request/Slimefun crafters: hasta 18 Blueprints, estado `24`, limpiar todo `25` (los devuelve), ayuda `26`. Instalar consume el Blueprint; desinstalar o reemplazar lo devuelve. |
 | `EncoderMenu` / `SfEncoderMenu` | 45 | Plantilla, ranura de blueprint `19`, codificar `16`, vista previa `25`, salida `34`. Los dos codificadores guardan en el bloque los Blueprints dejados en `19`/`34`; mientras un menú está abierto solo viven en ese menú. |
