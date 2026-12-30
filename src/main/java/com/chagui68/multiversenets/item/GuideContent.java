@@ -459,9 +459,11 @@ public final class GuideContent {
                 "Guarda un fluido: Agua, Lava, Leche, Nieve polvo o Miel. Todas las celdas de fluidos de una red "
                         + "forman su almacenamiento de fluidos, junto con los Fluid DRAM Modules.",
                 "Right-click with a filled bucket or honey bottle to pour, with an empty bucket to fill it. Or use "
-                        + "the Terminal's fluid page. A bucket is only used up if the whole bucket fits.",
+                        + "the Terminal's fluid page. A bucket is only used up if the whole bucket fits. "
+                        + "Crafters use this fluid when a recipe asks for a filled bucket (not Powder Snow).",
                 "Clic derecho con un cubo lleno o botella de miel para verter, con un cubo vacío para llenarlo. O "
-                        + "usa la página de fluidos del Terminal. Un cubo solo se gasta si cabe entero.");
+                        + "usa la página de fluidos del Terminal. Un cubo solo se gasta si cabe entero. "
+                        + "Los crafters usan este fluido si la receta pide un cubo lleno (no Nieve polvo).");
         add(DeviceType.MVN_LIQUID_PUMP, Category.FLUIDS, "Bomba de Líquidos",
                 "Each cycle drains one SOURCE block of water or lava directly below it (1,000 mB). The block is "
                         + "only removed if the whole 1,000 mB fit in the network.",

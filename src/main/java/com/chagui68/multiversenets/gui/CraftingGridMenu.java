@@ -2,6 +2,7 @@ package com.chagui68.multiversenets.gui;
 
 import com.chagui68.multiversenets.MultiverseNets;
 import com.chagui68.multiversenets.craft.Blueprints;
+import com.chagui68.multiversenets.craft.CraftingSupport;
 import com.chagui68.multiversenets.item.Items;
 import com.chagui68.multiversenets.net.Network;
 import com.chagui68.multiversenets.net.NetworkManager;
@@ -22,7 +23,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Interactive crafting grid menu allowing players to craft items using items stored in the network.
@@ -306,7 +309,7 @@ public class CraftingGridMenu extends MenuHolder {
             }
             boolean missing = false;
             for (Need need : needs) {
-                if (network.storage().countOf(need.sample(), true) < need.amount()) {
+                if (CraftingSupport.available(network, need.sample(), true) < need.amount()) {
                     missing = true;
                     break;
                 }
@@ -318,17 +321,21 @@ public class CraftingGridMenu extends MenuHolder {
                 break;
             }
             List<ItemStack> taken = new ArrayList<>();
-            for (ItemStack slot : plan) {
-                if (slot == null) {
-                    continue;
+            Map<String, Long> owedFluids = new HashMap<>();
+            boolean complete = true;
+            for (Need need : needs) {
+                ItemStack got = network.storage().withdraw(item -> StackUtils.itemsMatch(item, need.sample()), need.amount());
+                int have = got == null ? 0 : got.getAmount();
+                if (have > 0) {
+                    taken.add(got);
                 }
-                ItemStack got = network.storage().withdraw(item -> StackUtils.itemsMatch(item, slot), 1);
-                if (got == null) {
+                if (have < need.amount()
+                        && !CraftingSupport.oweFluid(network, need.sample(), need.amount() - have, owedFluids)) {
+                    complete = false;
                     break;
                 }
-                taken.add(got);
             }
-            if (taken.size() < countInputs(plan)) {
+            if (!complete) {
                 // Vuelve lo recién sacado: sin cuota, o un Limiter lleno lo perdería.
                 taken.forEach(network.storage()::depositManual);
                 if (n == 0) {
@@ -341,8 +348,10 @@ public class CraftingGridMenu extends MenuHolder {
             int leftover = NetworkManager.insertInto(player.getInventory(), result);
             if (leftover > 0) {
                 result.setAmount(leftover);
-                network.storage().depositManual(result);
+                storeOrGive(result);
             }
+            CraftingSupport.payFluids(network, owedFluids);
+            CraftingSupport.emptyContainers(taken).forEach(this::storeOrGive);
             crafted++;
         }
         if (crafted > 0) {
@@ -351,14 +360,11 @@ public class CraftingGridMenu extends MenuHolder {
         refresh();
     }
 
-    private static int countInputs(ItemStack[] plan) {
-        int n = 0;
-        for (ItemStack s : plan) {
-            if (s != null && !s.getType().isAir()) {
-                n++;
-            }
+    private void storeOrGive(ItemStack stack) {
+        int leftover = network.storage().depositManual(stack);
+        if (leftover > 0) {
+            giveOrDrop(StackUtils.getAsQuantity(stack, leftover));
         }
-        return n;
     }
 
     private void depositStack(InventoryClickEvent event) {

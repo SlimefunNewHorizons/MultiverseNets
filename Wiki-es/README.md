@@ -314,6 +314,11 @@ entrada y los clics directos a una celda de fluidos. Un depósito llena primero 
 tienen ese fluido, luego los Fluid DRAM y por último las celdas vacías. Los depósitos son **todo o nada**: un cubo, una botella o un bloque fuente solo
 se consume si cabe su volumen entero, así una red casi llena nunca se queda con el fluido y el cubo.
 
+Todos los crafters, el Request Terminal y la Crafting Grid usan el agua, la lava, la leche y la miel
+guardadas en recetas que piden un cubo lleno o una botella de miel: primero los reales, luego 1.000 mB
+por cubo o 250 mB por botella. Un cubo o una botella real vuelve vacío a la red; si no cabe, cae junto
+al controlador (en la Crafting Grid y el Request Terminal va a tu inventario).
+
 ### 7. No se pierde nada, no se duplica nada
 
 * Romper un nodo guarda su estado en el ítem (carga de la celda, filtros, cara, búfer de tránsito,

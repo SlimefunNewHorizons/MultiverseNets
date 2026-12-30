@@ -315,6 +315,11 @@ then empty cells.
 Deposits are **all-or-nothing**: a bucket, bottle or source block is consumed only if its whole
 volume fits, so a nearly full network can never keep both the fluid and the bucket.
 
+Every crafter, the Request Terminal and the Crafting Grid use stored water, lava, milk and honey for
+recipes that ask for a filled bucket or a honey bottle: real ones go first, then 1,000 mB per bucket or
+250 mB per bottle. A real bucket or bottle comes back empty to the network; if it does not fit, it drops
+next to the controller (Crafting Grid and Request Terminal: it goes to your inventory).
+
 ### 7. Nothing is lost, nothing is duplicated
 
 * Breaking a node stores its state in the dropped item (cell cargo, filters, face, transit buffer,

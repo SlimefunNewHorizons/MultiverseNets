@@ -2,9 +2,11 @@ package com.chagui68.multiversenets.craft;
 
 import com.chagui68.multiversenets.compat.SlimefunBridge;
 import com.chagui68.multiversenets.net.Network;
+import com.chagui68.multiversenets.net.NetworkStorage;
 import com.chagui68.multiversenets.persist.NodeBlob;
 import com.chagui68.multiversenets.util.StackUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ComplexRecipe;
 import org.bukkit.inventory.CookingRecipe;
@@ -122,26 +124,136 @@ public final class CraftingSupport {
         for (var entry : reqs) {
             RecipeChoice choice = entry.getKey();
             int needed = entry.getValue();
-            if (net.storage().count(choice::test, choiceMaterials(choice)) < needed) {
+            if (net.storage().count(choice::test, choiceMaterials(choice))
+                    + fluidContainers(net, fluidSample(choice)) < needed) {
                 return false;
             }
         }
         List<ItemStack> taken = new ArrayList<>();
+        Map<String, Long> owedFluids = new LinkedHashMap<>();
         for (var entry : reqs) {
             ItemStack got = net.storage().withdraw(entry.getKey()::test, choiceMaterials(entry.getKey()),
                     entry.getValue(), -1L, true);
-            if (got == null || got.getAmount() < entry.getValue()) {
-                if (got != null) {
-                    taken.add(got);
-                }
+            int have = got == null ? 0 : got.getAmount();
+            if (have > 0) {
+                taken.add(got);
+            }
+            if (have < entry.getValue()
+                    && !oweFluid(net, fluidSample(entry.getKey()), entry.getValue() - have, owedFluids)) {
                 returnOrDrop(net, taken);
                 return false;
             }
-            taken.add(got);
         }
         // El crafteo ya ocurrio: lo que no quepa en la red cae junto al controlador, no desaparece.
         returnOrDrop(net, List.of(recipe.getResult().clone()));
+        settle(net, taken, owedFluids);
         return true;
+    }
+
+    /** Filled containers whose fluid the network can store / Envases llenos cuyo fluido guarda la red. */
+    private static final List<Material> FLUID_CONTAINERS = List.of(
+            Material.WATER_BUCKET, Material.LAVA_BUCKET, Material.MILK_BUCKET, Material.HONEY_BOTTLE);
+
+    private record Fluid(String name, int mb) {
+    }
+
+    /**
+     * EN: The network fluid that stands in for a plain filled container, or null. Powder snow is left
+     * out: crafting does not give its bucket back, so its fluid alone would save a real bucket.
+     * ES: El fluido de la red que suple a un envase lleno normal, o null. La nieve en polvo queda
+     * fuera: el crafteo no devuelve su cubo, así que usar solo el fluido ahorraría un cubo real.
+     */
+    private static Fluid fluidOf(ItemStack sample) {
+        if (sample == null || !FLUID_CONTAINERS.contains(sample.getType())
+                || !sample.isSimilar(new ItemStack(sample.getType()))) {
+            return null;
+        }
+        return switch (sample.getType()) {
+            case WATER_BUCKET -> new Fluid("WATER", 1000);
+            case LAVA_BUCKET -> new Fluid("LAVA", 1000);
+            case MILK_BUCKET -> new Fluid("MILK", 1000);
+            case HONEY_BOTTLE -> new Fluid("HONEY", 250);
+            default -> null;
+        };
+    }
+
+    private static ItemStack fluidSample(RecipeChoice choice) {
+        for (Material material : FLUID_CONTAINERS) {
+            ItemStack sample = new ItemStack(material);
+            if (choice.test(sample)) {
+                return sample;
+            }
+        }
+        return null;
+    }
+
+    /** Containers of {@code sample} the stored fluid could fill / Envases que llenaría el fluido guardado. */
+    private static long fluidContainers(Network net, ItemStack sample) {
+        Fluid fluid = fluidOf(sample);
+        return fluid == null ? 0 : net.fluidStorage().count(fluid.name()) / fluid.mb();
+    }
+
+    /** The stored fluids as the filled containers a recipe asks for / Los fluidos como envases llenos. */
+    public static List<NetworkStorage.View> fluidsAsContainers(Network net) {
+        List<NetworkStorage.View> views = new ArrayList<>();
+        for (Material material : FLUID_CONTAINERS) {
+            ItemStack sample = new ItemStack(material);
+            views.add(new NetworkStorage.View(sample, fluidContainers(net, sample)));
+        }
+        return views;
+    }
+
+    /** Units of an ingredient a craft can use: stored items plus fluid / Unidades utilizables. */
+    public static long available(Network net, ItemStack sample, boolean checkLore) {
+        return net.storage().countOf(sample, checkLore) + fluidContainers(net, sample);
+    }
+
+    /**
+     * EN: Covers {@code missing} containers with fluid, noting the volume in {@code owed} without
+     * taking it yet: {@link #settle} takes it once the craft is certain, so a failed craft has no
+     * fluid to give back. Returns false if the network does not hold enough.
+     * ES: Cubre {@code missing} envases con fluido y apunta el volumen en {@code owed} sin sacarlo
+     * aún: {@link #settle} lo saca cuando el crafteo es seguro, así un crafteo fallido no tiene
+     * fluido que devolver. Devuelve false si la red no tiene bastante.
+     */
+    public static boolean oweFluid(Network net, ItemStack sample, int missing, Map<String, Long> owed) {
+        Fluid fluid = fluidOf(sample);
+        if (fluid == null) {
+            return false;
+        }
+        long total = owed.getOrDefault(fluid.name(), 0L) + (long) missing * fluid.mb();
+        if (net.fluidStorage().count(fluid.name()) < total) {
+            return false;
+        }
+        owed.put(fluid.name(), total);
+        return true;
+    }
+
+    /** Takes the fluid a finished craft owes / Saca el fluido que debe un crafteo terminado. */
+    public static void payFluids(Network net, Map<String, Long> owed) {
+        owed.forEach((fluid, mb) -> net.fluidStorage().withdraw(fluid, mb));
+    }
+
+    /** What crafting leaves of the items it used: empty buckets and bottles / Envases vacíos que quedan. */
+    public static List<ItemStack> emptyContainers(List<ItemStack> used) {
+        List<ItemStack> empties = new ArrayList<>();
+        for (ItemStack stack : used) {
+            // Los unicos items vanilla que dejan envase al craftear.
+            Material empty = switch (stack.getType()) {
+                case WATER_BUCKET, LAVA_BUCKET, MILK_BUCKET -> Material.BUCKET;
+                case HONEY_BOTTLE, DRAGON_BREATH -> Material.GLASS_BOTTLE;
+                default -> null;
+            };
+            if (empty != null) {
+                empties.add(new ItemStack(empty, stack.getAmount()));
+            }
+        }
+        return empties;
+    }
+
+    private static void settle(Network net, List<ItemStack> used, Map<String, Long> owed) {
+        payFluids(net, owed);
+        returnOrDrop(net, emptyContainers(used));
     }
 
     /**
@@ -289,23 +401,24 @@ public final class CraftingSupport {
             }
         }
         for (Need need : needs) {
-            if (net.storage().countOf(need.sample(), true) < need.amount()) {
+            if (available(net, need.sample(), true) < need.amount()) {
                 return false;
             }
         }
 
         List<ItemStack> taken = new ArrayList<>();
+        Map<String, Long> owedFluids = new LinkedHashMap<>();
         for (Need need : needs) {
             ItemStack got = net.storage().withdraw(item -> StackUtils.itemsMatch(item, need.sample()),
                     com.chagui68.multiversenets.net.NetworkStorage.only(need.sample().getType()), need.amount(), -1L, true);
-            if (got == null || got.getAmount() < need.amount()) {
-                if (got != null) {
-                    taken.add(got);
-                }
+            int have = got == null ? 0 : got.getAmount();
+            if (have > 0) {
+                taken.add(got);
+            }
+            if (have < need.amount() && !oweFluid(net, need.sample(), need.amount() - have, owedFluids)) {
                 returnOrDrop(net, taken);
                 return false;
             }
-            taken.add(got);
         }
 
         int resultAmount = result.getAmount();
@@ -326,12 +439,14 @@ public final class CraftingSupport {
                         returnOrDrop(net, List.of(back));
                     }
                     returnOrDrop(net, List.of(StackUtils.getAsQuantity(result, leftover)));
+                    settle(net, taken, owedFluids);
                     return true;
                 }
             }
             returnOrDrop(net, taken);
             return false;
         }
+        settle(net, taken, owedFluids);
         return true;
     }
 }

@@ -269,7 +269,7 @@ public class RequestTerminalMenu extends MenuHolder {
     private int stockBaseTick;
 
     private StockBase stockBase() {
-        long stamp = network.storage().changeStamp();
+        long stamp = network.storage().changeStamp() * 31 + network.fluidStorage().changeStamp();
         int tick;
         try {
             tick = org.bukkit.Bukkit.getCurrentTick();
@@ -277,7 +277,9 @@ public class RequestTerminalMenu extends MenuHolder {
             tick = Integer.MIN_VALUE;
         }
         if (stockBase == null || tick == Integer.MIN_VALUE || stamp != stockBaseStamp || tick != stockBaseTick) {
-            stockBase = new StockBase(network.storage().view());
+            List<NetworkStorage.View> views = new ArrayList<>(network.storage().view());
+            views.addAll(CraftingSupport.fluidsAsContainers(network));
+            stockBase = new StockBase(views);
             stockBaseStamp = stamp;
             stockBaseTick = tick;
         }
@@ -485,7 +487,7 @@ public class RequestTerminalMenu extends MenuHolder {
         lore.add(Component.text("Required Ingredients:", NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
 
         for (IngredientNeed need : opt.ingredients) {
-            long count = network.storage().countOf(need.sample(), false);
+            long count = CraftingSupport.available(network, need.sample(), false);
             String ingName = Blueprints.readableName(need.sample());
             if (count >= need.amount()) {
                 lore.add(Component.text(" • " + ingName + ": " + count + " / " + need.amount(), NamedTextColor.GREEN)
@@ -697,7 +699,7 @@ public class RequestTerminalMenu extends MenuHolder {
         // Check availability
         for (IngredientNeed need : needs) {
             long inBuf = countInBuffer(intermediateBuffer, need.sample());
-            long inStore = network.storage().countOf(need.sample(), false);
+            long inStore = CraftingSupport.available(network, need.sample(), false);
             if (inBuf + inStore < need.amount()) {
                 lastStepFailure = "not enough " + Blueprints.readableName(need.sample()) + " for " + stepOpt.name
                         + " (need " + need.amount() + ", have " + (inBuf + inStore) + ").";
@@ -707,6 +709,7 @@ public class RequestTerminalMenu extends MenuHolder {
 
         // Extract ingredients
         List<ItemStack> extracted = new ArrayList<>();
+        Map<String, Long> owedFluids = new java.util.HashMap<>();
         for (IngredientNeed need : needs) {
             int remaining = need.amount();
             remaining -= takeFromBuffer(intermediateBuffer, need.sample(), remaining, extracted);
@@ -718,7 +721,7 @@ public class RequestTerminalMenu extends MenuHolder {
                     remaining -= pulled.getAmount();
                 }
             }
-            if (remaining > 0) {
+            if (remaining > 0 && !CraftingSupport.oweFluid(network, need.sample(), remaining, owedFluids)) {
                 lastStepFailure = "could not withdraw " + remaining + "x " + Blueprints.readableName(need.sample())
                         + " for " + stepOpt.name + " from the network.";
                 // Rollback
@@ -768,6 +771,10 @@ public class RequestTerminalMenu extends MenuHolder {
         }
 
         addToBuffer(outputSink, result);
+        CraftingSupport.payFluids(network, owedFluids);
+        for (ItemStack empty : CraftingSupport.emptyContainers(extracted)) {
+            addToBuffer(intermediateBuffer, empty);
+        }
         return true;
     }
 
