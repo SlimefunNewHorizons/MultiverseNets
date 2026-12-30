@@ -16,6 +16,9 @@ on:
       tag:
         description: Release to upload (empty = the newest one)
         type: string
+      modrinth_version:
+        description: Take the jar of this Modrinth version instead of a GitHub release
+        type: string
       dry_run:
         description: Check everything, upload nothing
         type: boolean
@@ -43,9 +46,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
+          MODRINTH_VERSION: ${{ inputs.modrinth_version }}
           RUN_COMMIT: ${{ github.event.workflow_run.head_sha }}
           RUN_START: ${{ github.event.workflow_run.run_started_at }}
         run: |
+          if [ -n "$MODRINTH_VERSION" ]; then
+            curl -sS --fail https://api.modrinth.com/v2/project/multiversenets/version |
+              jq -e 'first(.[] | select(.version_number == $ENV.MODRINTH_VERSION)) | {tag_name: .version_number,
+                prerelease: (.version_type != "release"), jar: first(.files[] | select(.primary)).url,
+                html_url: "https://modrinth.com/plugin/multiversenets/version/\(.id)"}' > release.json
+            url=$(jq -r .jar release.json)
+            curl -sS --fail --create-dirs -o "dist/${url##*/}" "$url"
+            echo "jar=dist/${url##*/}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           gh api "repos/$GH_REPO/releases${TAG:+/tags/$TAG}" | jq '[.] | flatten | max_by(.published_at)' > release.json
           tag=$(jq -r .tag_name release.json)
           # The release workflow also ends without a new release. Only one made by that very run counts:
