@@ -1,5 +1,6 @@
 package com.chagui68.multiversenets;
 
+import com.chagui68.multiversenets.compat.SlimefunBridge;
 import com.chagui68.multiversenets.craft.Blueprints;
 import com.chagui68.multiversenets.craft.RecipeData;
 import com.chagui68.multiversenets.gui.CrafterMenu;
@@ -274,5 +275,66 @@ class CrafterGuiTest {
 
         NodeBlob blob = NodeStore.get(sfCrafter);
         assertEquals(1, blob.blueprintData.size(), "Tagged SF blueprint must be accepted even if output is vanilla");
+    }
+
+    /** Runs {@code body} as if Slimefun were installed with this single recipe. */
+    private void withSlimefunRecipe(ItemStack[] inputs, ItemStack output, Runnable body) throws Exception {
+        var available = SlimefunBridge.class.getDeclaredField("available");
+        var loaded = SlimefunBridge.class.getDeclaredField("recipesLoaded");
+        var recipes = SlimefunBridge.class.getDeclaredField("SF_RECIPES");
+        available.setAccessible(true);
+        loaded.setAccessible(true);
+        recipes.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var list = (java.util.List<SlimefunBridge.SlimefunRecipeDetails>) recipes.get(null);
+        list.add(new SlimefunBridge.SlimefunRecipeDetails(inputs, output, "TEST_ITEM", "Test"));
+        available.set(null, true);
+        loaded.set(null, true);
+        try {
+            body.run();
+        } finally {
+            list.clear();
+            available.set(null, false);
+            loaded.set(null, false);
+        }
+    }
+
+    private static ItemStack[] nineGold() {
+        ItemStack[] inputs = new ItemStack[9];
+        java.util.Arrays.setAll(inputs, i -> new ItemStack(Material.GOLD_INGOT));
+        return inputs;
+    }
+
+    private int installedAfterShiftClick(ItemStack blueprint) {
+        Block crafter = placeCrafter();
+        player.getInventory().setItem(0, blueprint);
+        new CrafterMenu(plugin, player, crafter).openMenu();
+        server.getPluginManager().callEvent(new InventoryClickEvent(player.getOpenInventory(),
+                InventoryType.SlotType.CONTAINER, 27, ClickType.SHIFT_LEFT, InventoryAction.MOVE_TO_OTHER_INVENTORY));
+        return NodeStore.get(crafter).blueprintData.size();
+    }
+
+    /**
+     * [EN] 9 gold ingots -> gold block goes into the standard crafter even when an addon has a
+     * Slimefun recipe with the same 9 ingots.
+     * [ES] 9 lingotes de oro -> bloque de oro entra en el crafter estándar aunque un addon tenga una
+     * receta de Slimefun con los mismos 9 lingotes.
+     */
+    @Test
+    void vanillaCrafterAcceptsAVanillaRecipeThatASlimefunRecipeShadows() throws Exception {
+        ItemStack blueprint = Blueprints.toItem(new RecipeData(nineGold(), new ItemStack(Material.GOLD_BLOCK)));
+        withSlimefunRecipe(nineGold(), new ItemStack(Material.NETHER_STAR),
+                () -> assertEquals(1, installedAfterShiftClick(blueprint)));
+    }
+
+    /**
+     * [EN] The same ingots with the Slimefun output are still refused.
+     * [ES] Los mismos lingotes con la salida de Slimefun se siguen rechazando.
+     */
+    @Test
+    void vanillaCrafterStillRejectsTheSlimefunOutputOfThoseIngredients() throws Exception {
+        ItemStack blueprint = Blueprints.toItem(new RecipeData(nineGold(), new ItemStack(Material.NETHER_STAR)));
+        withSlimefunRecipe(nineGold(), new ItemStack(Material.NETHER_STAR),
+                () -> assertEquals(0, installedAfterShiftClick(blueprint)));
     }
 }

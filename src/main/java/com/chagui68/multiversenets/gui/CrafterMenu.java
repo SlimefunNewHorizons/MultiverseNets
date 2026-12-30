@@ -434,8 +434,10 @@ public class CrafterMenu extends MenuHolder {
                     return true;
                 }
             }
+            // Un addon puede tener una receta con los mismos ingredientes que una vanilla (9 lingotes de
+            // oro): si la receta vanilla da esta salida, el plano es vanilla.
             if (SlimefunBridge.isAvailable() && SlimefunBridge.findSlimefunRecipe(data.inputs) != null) {
-                return true;
+                return !Blueprints.matchesOutput(Blueprints.resolve(data.inputs, block.getWorld()), data.output);
             }
         }
         return false;
