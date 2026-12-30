@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2  # necesitamos el commit anterior para medir el diff
+          fetch-depth: 0  # todo el historial: el cambio se mide desde el push o la version anterior
 
       - id: evaluar
         env:
@@ -81,7 +81,10 @@ jobs:
           # de TODOS los commits del push, no solo el ultimo: un fix suele venir seguido de un
           # "chore(release): bump version", y mirar solo ese ultimo mensaje hacia que el fix se
           # pasara por alto y la release se omitiria.
-          RANGO="${{ github.event.before }}..${{ github.sha }}"
+          # En un disparo manual no hay push: se compara con la ultima version etiquetada.
+          BASE="${{ github.event.before }}"
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE="$(git describe --tags --abbrev=0 2>/dev/null || echo HEAD~1)"
+          RANGO="$BASE..${{ github.sha }}"
           MENSAJES="$(git log --pretty=%B "$RANGO" 2>/dev/null || git log -3 --pretty=%B)"
           if echo "$MENSAJES" | grep -qiE '\[URGENT\]|\[HOTFIX\]|\[RELEASE\]|modrinth|ci:|fix: *dupe|fix: *crash|dupe|exploit|^fix\(|^hotfix'; then
             echo "publicar=true"  >> "$GITHUB_OUTPUT"
@@ -90,8 +93,8 @@ jobs:
           fi
 
           # Cambio normal: se mide cuantas lineas de codigo cambiaron (src/ y build).
-          if git rev-parse HEAD~1 >/dev/null 2>&1; then
-            LINEAS="$(git diff --numstat HEAD~1 HEAD -- 'src/**' pom.xml build.gradle \
+          if git rev-parse "$BASE" >/dev/null 2>&1; then
+            LINEAS="$(git diff --numstat "$BASE" HEAD -- 'src/**' pom.xml build.gradle \
                       | awk '{ s += $1 + $2 } END { print s + 0 }')"
           else
             LINEAS=9999  # primer commit: publicar
@@ -99,12 +102,12 @@ jobs:
 
           echo "Lineas de codigo cambiadas: $LINEAS (umbral $UMBRAL_LINEAS)"
 
-          # Si la version del pom no ha cambiado respecto al commit anterior, el build seria
+          # Si la version del pom no ha cambiado respecto a la base, el build seria
           # identico al ya publicado. Modrinth rechaza una version repetida, asi que en vez de
           # subir un duplicado se salta. Esto es lo que paso cuando el bump a 4.4 se quedo sin
           # commitear: Actions reconstruyo y volvio a subir un 4.3.
           VER_NUEVA="$(mvn -q -ntp help:evaluate -Dexpression=project.version -DforceStdout 2>/dev/null | tail -n1 | tr -d '[:space:]' || true)"
-          if git show HEAD~1:pom.xml >/tmp/pom-prev.xml 2>/dev/null; then
+          if git show "$BASE:pom.xml" >/tmp/pom-prev.xml 2>/dev/null; then
             VER_PREV="$(mvn -q -ntp -f /tmp/pom-prev.xml help:evaluate -Dexpression=project.version -DforceStdout 2>/dev/null | tail -n1 | tr -d '[:space:]' || true)"
             if [ -n "$VER_NUEVA" ] && [ -n "$VER_PREV" ] && [ "$VER_NUEVA" = "$VER_PREV" ]; then
               echo "publicar=false" >> "$GITHUB_OUTPUT"
