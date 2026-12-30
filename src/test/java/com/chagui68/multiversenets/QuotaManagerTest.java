@@ -159,6 +159,31 @@ class QuotaManagerTest {
     }
 
     @Test
+    void aGrabberMergesALooseCellIntoTheNetworkCellAndRespectsKeepItem() {
+        Block controller = place(0, 64, 0, DeviceType.MVN_CONTROLLER);
+        Block wanted = place(1, 64, 0, DeviceType.MVN_CELL_T1);
+        Block grabber = place(-1, 64, 0, DeviceType.MVN_GRABBER);
+        NodeBlob grabberBlob = NodeStore.get(grabber);
+        grabberBlob.filterBlacklist = true;
+        NodeStore.put(grabber, grabberBlob);
+        Block loose = place(-2, 64, 0, DeviceType.MVN_CELL_T1);
+        for (Block cell : new Block[]{wanted, loose}) {
+            NodeBlob blob = NodeStore.get(cell);
+            blob.cellSample = new ItemStack(Material.COBBLESTONE);
+            blob.cellAmount = 300;
+            blob.cellLocked = cell.equals(loose);
+            NodeStore.put(cell, blob);
+        }
+        network(controller);
+
+        server.getScheduler().performTicks(200);
+
+        assertEquals(600, NodeStore.get(wanted).cellAmount, "both stocks end up in the wired cell");
+        assertEquals(0, NodeStore.get(loose).cellAmount);
+        assertEquals(Material.COBBLESTONE, NodeStore.get(loose).cellSample.getType(), "a kept cell keeps its item");
+    }
+
+    @Test
     void aBarrelWiredByCableStaysNetworkStorage() {
         Block controller = place(0, 64, 0, DeviceType.MVN_CONTROLLER);
         Block grabber = place(-1, 64, 0, DeviceType.MVN_GRABBER);

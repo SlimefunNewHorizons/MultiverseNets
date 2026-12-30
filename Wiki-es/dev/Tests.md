@@ -57,7 +57,7 @@ A tener en cuenta:
 - `src/test/java/dev/espi/protectionstones/PSRegion.java` es un stub de la API de ProtectionStones que
   los tests del provider cargan por reflexión.
 
-## 3. Resumen: 54 clases, 374 tests
+## 3. Resumen: 56 clases, 396 tests
 
 | Clase (paquete `com.chagui68.multiversenets` salvo que se indique) | Tests | Cubre |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ A tener en cuenta:
 | `PosUtilTest` | 2 | El empaquetado de coordenadas ida y vuelta, incluidos bordes del mundo e Y negativa. |
 | `QuantumWorkbenchTest` | 2 | La mejora de celdas conserva la carga; los ingredientes se devuelven al cerrar. |
 | `QuotaLimiterMenusTest` | 3 | La importación automática se detiene en la cuota; un jugador que deposita en el Terminal (shift+clic) o en el menú de un almacén no tiene límite. |
-| `QuotaManagerTest` | 3 | El Quota Manager lista los limitadores de la red, añade un ítem a uno libre sin quitarlo, no añade nada sin uno libre, quita y activa/desactiva; un Grabber vacía un Infinity Barrel que no está conectado a la red (y no lo mete en ella); un barril conectado por cable sigue siendo almacenamiento y el Grabber no lo toca. |
+| `QuotaManagerTest` | 4 | El Quota Manager lista los limitadores de la red, añade un ítem a uno libre sin quitarlo, no añade nada sin uno libre, quita y activa/desactiva; un Grabber vacía un Infinity Barrel que no está conectado a la red (y no lo mete en ella); un barril conectado por cable sigue siendo almacenamiento y el Grabber no lo toca; una Celda Cuántica suelta se junta con la conectada del mismo ítem. |
 | `RecipeTest` | 11 | Cada receta registrada una vez, también al volver a registrarlas, lo que olvida toda resolución de Blueprint en caché; las recetas del cable y de las celdas T1/T2 funcionan; los componentes son ítems de mano que usan las recetas de dispositivos; una celda con carga casa con su receta de mejora y la conserva; la cuadrícula 2×2 del jugador se completa y los tamaños raros se ignoran. |
 | `RecipeValidationTest` | 5 | Los ingredientes dispositivo se registran por receta; un material simple no sustituye a un dispositivo; las mejoras de celdas y módulos conservan su carga; una celda de fluidos con fluido se rechaza; los dispositivos nunca alimentan recetas vanilla. |
 | `ReportedIssuesTest` | 8 | El Advanced Pusher nunca pierde ítems (un stack por ranura); una whitelist de varios ítems deja sitio a cada ingrediente; lo que está en la blacklist se queda en la red; nada entra en el inventario del bloque de un Infinity Barrel; las tolvas nunca tocan un dispositivo; los ítems custom coinciden aunque su nombre se guarde distinto; el barril acepta de vuelta un ítem custom que entregó; el Slimefun Recipe Encoder guarda sus Blueprints. |

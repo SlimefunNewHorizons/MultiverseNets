@@ -56,7 +56,7 @@ Things to know:
 - `src/test/java/dev/espi/protectionstones/PSRegion.java` is a stub of the ProtectionStones API that
   the provider tests load by reflection.
 
-## 3. Overview: 54 classes, 374 tests
+## 3. Overview: 56 classes, 396 tests
 
 | Class (package `com.chagui68.multiversenets` unless stated) | Tests | Covers |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ Things to know:
 | `PosUtilTest` | 2 | Coordinate packing round-trips, including world borders and negative Y. |
 | `QuantumWorkbenchTest` | 2 | Cell upgrade keeps the cargo; ingredients are returned on close. |
 | `QuotaLimiterMenusTest` | 3 | Automatic imports stop at the quota; a player depositing in the Terminal (shift-click) or a storage menu is not limited. |
-| `QuotaManagerTest` | 3 | The Quota Manager lists the network's limiters, adds an item to a free limiter without taking it, adds nothing when none is free, removes and toggles; a Grabber empties an Infinity Barrel that is not wired to the network (and does not pull it in); a barrel wired by cable stays network storage and the Grabber leaves it alone. |
+| `QuotaManagerTest` | 4 | The Quota Manager lists the network's limiters, adds an item to a free limiter without taking it, adds nothing when none is free, removes and toggles; a Grabber empties an Infinity Barrel that is not wired to the network (and does not pull it in); a barrel wired by cable stays network storage and the Grabber leaves it alone; a loose Quantum Cell is merged into the wired one with the same item. |
 | `RecipeTest` | 11 | Every recipe registered once, also when registered again, which forgets every cached Blueprint resolution; cable and cell T1/T2 recipes craft; components are hand items used by device recipes; a cell with cargo matches its upgrade recipe and keeps the cargo; the 2×2 player grid is padded and odd matrix sizes are skipped. |
 | `RecipeValidationTest` | 5 | Device ingredients are tracked per recipe; a plain material cannot stand in for a device; cell and module upgrades keep their cargo; a fluid cell that still holds fluid is refused; devices never feed vanilla recipes. |
 | `ReportedIssuesTest` | 8 | Advanced Pusher never loses items (one stack per slot); a multi-item whitelist leaves room for every ingredient; blacklisted items stay in the network; nothing goes into an Infinity Barrel's block inventory; hoppers never touch a device; custom items match after their name is stored differently; the barrel takes back a custom item it handed out; the Slimefun Recipe Encoder keeps its Blueprints. |
