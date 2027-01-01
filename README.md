@@ -546,7 +546,7 @@ plugin makes exists there; nothing it uses is marked for removal in those versio
 
 ## 📄 License
 
-Copyright © 2026 [**Chagui68**](https://github.com/Chagui68) · [**Slimefun: New Horizons**](https://github.com/SlimefunNewHorizons).
+Copyright © 2026–2027 [**Chagui68**](https://github.com/Chagui68) · [**Slimefun: New Horizons**](https://github.com/SlimefunNewHorizons).
 
 This project is an original creation by **Chagui68** for the DrakesCraft network. It is free software: you can use, change and share it under the terms of the **GNU General Public License v3.0**. See the [LICENSE](LICENSE) file for the complete terms.
 
